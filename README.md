@@ -92,11 +92,17 @@ The incentive program operates on a **quarterly cycle**, launching goals aligned
 | Goal | Description | Points |
 | ----- | ----- | ----- |
 | Club Success Plan Completion | Submit strategic club success plan | 20 |
-| First-Time Distinguished Club | Achieve Distinction for first time | 20 |
-| Early 10 Distinguished Clubs | Be among first 10 clubs to reach Distinguished status | 30 |
+| First-Time Distinguished Club | Achieve Distinction for first time (not Distinguished in any of the last 3 years) | 20 |
+| Early 10 Distinguished Clubs | Be among the first 10 clubs **in your size group** to reach Distinguished status | 30 |
 | Share Unique Quality Initiative for, e.g. Speakathons, Meeting Themes | Share Unique Quality Initiative for, e.g. Speakathons, Meeting Themes | 15 |
 | 100% Members Pathways Registration | All Members are on Pathways | 10 |
 | New Member Onboarding Program | Run onboarding for new members | 10 |
+
+**Early 10** is counted per size group, not district-wide, so smaller clubs compete
+against their peers rather than against the largest clubs in the district. A club
+counts as Distinguished from the moment it meets the Toastmasters criteria — 5+ DCP
+goals plus the membership requirement — which is usually months before the official
+status appears on the TI dashboard.
 
 ---
 
@@ -150,6 +156,12 @@ The incentive program operates on a **quarterly cycle**, launching goals aligned
 ## **Further Details**
 
 You can always go to the website and check out [incentives programs](https://d91toastmasters.org.uk/members/resources/incentives-2025-26/) in detail and checkout leaderboard [here](https://d91toastmasters.org.uk/incentives-leaderboard/)
+
+## **For Maintainers**
+
+* [Distinguished awards](docs/distinguished-awards.md) — how Early-10 and First-Time Distinguished are computed, and the TI dashboard quirks behind the design
+* [Test data](testdata/README.md) — downloading dashboard snapshots
+* [Runner](Runner.md) — building and running the app
 
 ## **Final Words**
 
