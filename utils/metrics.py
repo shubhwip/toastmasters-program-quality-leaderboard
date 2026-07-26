@@ -57,7 +57,9 @@ def compute_award_points(df: pd.DataFrame, df_tc: pd.DataFrame) -> pd.DataFrame:
         EC5, EH5, IP5, LD5, MS5, PM5, SR5, VC5
     - DTM (60 points)
     - TC  (60 points, computed separately from df_tc)
-    - FF  (30 points)
+
+    Early10_Distinguished used to be derived here from a manually entered FF code.
+    It is now computed from dashboard data by early_distinguished_scores().
     """
 
     CLUB_NUMBER = "Club Number"
@@ -71,7 +73,6 @@ def compute_award_points(df: pd.DataFrame, df_tc: pd.DataFrame) -> pd.DataFrame:
             "L5 Points": 0,
             "DTM Points": 0,
             "TC Points": tc_scores["TC Points"].astype(int),
-            "Early10_Distinguished": 0
         })
 
     COL_AWARD = "Award"
@@ -83,10 +84,9 @@ def compute_award_points(df: pd.DataFrame, df_tc: pd.DataFrame) -> pd.DataFrame:
     df["has_L4"] = s.str.endswith("4")
     df["has_L5"] = s.str.endswith("5")
     df["has_DTM"] = s.eq("DTM")
-    df["has_FF"] = s.eq("FF")
 
     club_flags = (
-        df.groupby(CLUB_NUMBER, dropna=False)[["has_L4", "has_L5", "has_DTM", "has_FF"]]
+        df.groupby(CLUB_NUMBER, dropna=False)[["has_L4", "has_L5", "has_DTM"]]
         .any()
         .reset_index()
     )
@@ -99,7 +99,6 @@ def compute_award_points(df: pd.DataFrame, df_tc: pd.DataFrame) -> pd.DataFrame:
         "L5 Points": club_flags["has_L5"].astype(int) * 50,
         "DTM Points": club_flags["has_DTM"].astype(int) * 60,
         "TC Points": club_flags["TC Points"].astype(int),
-        "Early10_Distinguished": club_flags["has_FF"].astype(int) * 30
     })
 
 
@@ -515,3 +514,53 @@ def calculate_club_points_only_tc(members_df: pd.DataFrame) -> pd.DataFrame:
     unique_members_count['TC Points'] = unique_members_count['unique_members'].astype(int)  * POINTS_PER_MEMBER
 
     return unique_members_count[['Club Number', 'TC Points']]
+
+# ---- Distinguished awards (precomputed offline) ---- #
+# Both awards need ~67 dashboard snapshots spanning four program years, so they are
+# computed by scripts/build_distinguished_awards.py and read from a committed table
+# here. Regenerate that table when the program year rolls over.
+
+AWARDS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "testdata", "derived")
+
+@st.cache_data
+def load_distinguished_awards(program_year: str) -> pd.DataFrame:
+    """
+    Loads the precomputed awards table. Returns an empty frame if it is missing,
+    so a leaderboard still renders (with zeros) rather than erroring.
+    """
+    columns = ["Club Number", "Early10_Distinguished", "FirstTime_Distinguished"]
+    try:
+        df = pd.read_csv(os.path.join(AWARDS_DIR, f"distinguished_awards_{program_year}.csv"))
+        df["Club Number"] = df["Club Number"].astype(int)
+        return df
+    except Exception:
+        return pd.DataFrame(columns=columns)
+
+def _award_scores(program_year: str, column: str, points: int) -> pd.DataFrame:
+    df = load_distinguished_awards(program_year or os.environ.get("PROGRAM_YEAR", "2025-2026"))
+    if df.empty or column not in df.columns:
+        return pd.DataFrame(columns=["Club Number", column])
+
+    scores = df[df[column] == 1][["Club Number"]].copy()
+    scores[column] = points
+    return scores
+
+def early_distinguished_scores(program_year: str = None, points: int = 30) -> pd.DataFrame:
+    """
+    Returns Club Number | Early10_Distinguished
+
+    The 10 clubs in each size group that met the Distinguished criteria earliest in
+    the year. Detected from DCP goals plus the membership requirement, not from
+    'Club Distinguished Status' -- the dashboard leaves that column blank for every
+    club until April, far too late to tell who got there early.
+    """
+    return _award_scores(program_year, "Early10_Distinguished", points)
+
+def first_time_distinguished_scores(program_year: str = None, points: int = 20) -> pd.DataFrame:
+    """
+    Returns Club Number | FirstTime_Distinguished
+
+    Clubs distinguished this year that were not distinguished in any of the previous
+    three years. Newly chartered clubs with no prior-year record count as first-time.
+    """
+    return _award_scores(program_year, "FirstTime_Distinguished", points)

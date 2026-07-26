@@ -314,14 +314,14 @@ def prepare_leadership_innovators_data(df_club_performance):
     df_sth_scores = successful_handover_scores(df_sth)
     df_leadership_innovators = df_leadership_innovators.merge(df_sth_scores, left_on="Club Number", right_on="Club Number", how="left")
 
-    # Extract President (P) and Smedley (M) Distinguished status from 'Club Distinguished Status' column
-    # P = Presidents Distinguished Club (50 points), M = Smedley Distinguished Club (100 points)
-    df_leadership_innovators['President_Distinguished'] = df_leadership_innovators['Club Distinguished Status'].apply(
-        lambda x: 50 if isinstance(x, str) and 'P' in x.upper() else 0
+    # 'Club Distinguished Status' codes: D = Distinguished, S = Select Distinguished,
+    # P = President's Distinguished, M = Smedley Distinguished. Only the top two tiers
+    # score here. Note M is new in 2025-2026 and does not appear in earlier years.
+    status = df_leadership_innovators['Club Distinguished Status'].apply(
+        lambda x: x.strip().upper() if isinstance(x, str) else ''
     )
-    df_leadership_innovators['Smedley_Distinguished'] = df_leadership_innovators['Club Distinguished Status'].apply(
-        lambda x: 100 if isinstance(x, str) and 'S' in x.upper() else 0
-    )
+    df_leadership_innovators['President_Distinguished'] = (status == 'P').astype(int) * 50
+    df_leadership_innovators['Smedley_Distinguished'] = (status == 'M').astype(int) * 100
 
     df_leadership_innovators = df_leadership_innovators.fillna(0)
 
@@ -370,7 +370,12 @@ def prepare_excellence_champions_data(df_club_performance):
     lambda x: 20 if str(x).strip().upper() == "Y" else 0
     )
 
-    df_excellence_champions['FirstTime_Distinguished'] = 0
+    # Distinguished awards, precomputed by scripts/build_distinguished_awards.py
+    df_early = early_distinguished_scores()
+    df_excellence_champions = df_excellence_champions.merge(df_early, left_on="Club Number", right_on="Club Number", how="left")
+
+    df_first_time = first_time_distinguished_scores()
+    df_excellence_champions = df_excellence_champions.merge(df_first_time, left_on="Club Number", right_on="Club Number", how="left")
 
     df_pr = load_csv_from_secret("GOOGLE_DRIVE_FILE_ID_MEMBERSHIP_LIST", ["Club Number", "100%_Pathway_Registration"])
     df_pr = pathway_enrollment_scores(df_pr)
