@@ -375,10 +375,10 @@ def prepare_excellence_champions_data(df_club_performance):
         df_excellence_champions = df_excellence_champions.drop(columns=cols_to_drop)
         
     # Distinguished awards, precomputed and shared in Google Drive
-    df_early = early_distinguished_scores()
+    df_early = early_distinguished_scores("GOOGLE_DRIVE_FILE_ID_DISTINGUISHED")
     df_excellence_champions = df_excellence_champions.merge(df_early, left_on="Club Number", right_on="Club Number", how="left")
 
-    df_first_time = first_time_distinguished_scores()
+    df_first_time = first_time_distinguished_scores("GOOGLE_DRIVE_FILE_ID_DISTINGUISHED")
     df_excellence_champions = df_excellence_champions.merge(df_first_time, left_on="Club Number", right_on="Club Number", how="left")
 
     df_pr = load_csv_from_secret("GOOGLE_DRIVE_FILE_ID_MEMBERSHIP_LIST", ["Club Number", "100%_Pathway_Registration"])

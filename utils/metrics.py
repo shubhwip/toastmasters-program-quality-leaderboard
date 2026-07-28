@@ -516,7 +516,7 @@ def calculate_club_points_only_tc(members_df: pd.DataFrame) -> pd.DataFrame:
 
     return unique_members_count[['Club Number', 'TC Points']]
 
-def load_distinguished_awards(program_year: str = None) -> pd.DataFrame:
+def load_distinguished_awards(secret_key, program_year: str = None) -> pd.DataFrame:
     """
     Loads the precomputed awards table from Google Drive.
     Returns an empty frame if it is missing, so a leaderboard still renders (with zeros).
@@ -528,7 +528,7 @@ def load_distinguished_awards(program_year: str = None) -> pd.DataFrame:
     columns = ["Club Number", "Early10_Distinguished", "FirstTime_Distinguished"]
     try:
         # File ID for distinguished_awards_2025-2026.csv shared in Google Drive
-        file_id = "1QfsF5WpyQA_HOyi6annyB9CcqCbk2mlz"
+        file_id = os.environ.get(secret_key)
         gsheet_url = f"https://drive.google.com/uc?export=download&id={file_id}"
         df = pd.read_csv(gsheet_url)
         df["Club Number"] = df["Club Number"].astype(int)
