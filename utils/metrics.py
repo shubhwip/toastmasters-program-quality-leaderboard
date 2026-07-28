@@ -515,3 +515,57 @@ def calculate_club_points_only_tc(members_df: pd.DataFrame) -> pd.DataFrame:
     unique_members_count['TC Points'] = unique_members_count['unique_members'].astype(int)  * POINTS_PER_MEMBER
 
     return unique_members_count[['Club Number', 'TC Points']]
+
+def load_distinguished_awards(program_year: str = None) -> pd.DataFrame:
+    """
+    Loads the precomputed awards table from Google Drive.
+    Returns an empty frame if it is missing, so a leaderboard still renders (with zeros).
+    Awards data is precomputed offline and stable, so caching is not necessary.
+    """
+    if program_year is None:
+        program_year = os.environ.get("PROGRAM_YEAR", os.environ.get("Current_Quarter", "2025-2026"))
+    
+    columns = ["Club Number", "Early10_Distinguished", "FirstTime_Distinguished"]
+    try:
+        # File ID for distinguished_awards_2025-2026.csv shared in Google Drive
+        file_id = "1QfsF5WpyQA_HOyi6annyB9CcqCbk2mlz"
+        gsheet_url = f"https://drive.google.com/uc?export=download&id={file_id}"
+        df = pd.read_csv(gsheet_url)
+        df["Club Number"] = df["Club Number"].astype(int)
+        return df[["Club Number", "Early10_Distinguished", "FirstTime_Distinguished"]]
+    except Exception:
+        return pd.DataFrame(columns=columns)
+
+
+def _award_scores(program_year: str, column: str, points: int) -> pd.DataFrame:
+    """Helper: extract a single award column and apply point value."""
+    df = load_distinguished_awards(program_year)
+    if df.empty or column not in df.columns:
+        return pd.DataFrame(columns=["Club Number", column])
+    
+    scores = df[df[column] == 1][["Club Number"]].copy()
+    scores[column] = points
+    return scores
+
+
+def early_distinguished_scores(program_year: str = None, points: int = 30) -> pd.DataFrame:
+    """
+    Returns Club Number | Early10_Distinguished
+    
+    The 10 clubs in each size group that met the Distinguished criteria earliest in
+    the year. Detected from DCP goals plus the membership requirement, not from
+    'Club Distinguished Status' -- the dashboard leaves that column blank for every
+    club until April, far too late to tell who got there early.
+    """
+    result = _award_scores(program_year, "Early10_Distinguished", points)
+    return result
+
+
+def first_time_distinguished_scores(program_year: str = None, points: int = 20) -> pd.DataFrame:
+    """
+    Returns Club Number | FirstTime_Distinguished
+    
+    Clubs distinguished this year that were not distinguished in any of the previous
+    three years. Newly chartered clubs with no prior-year record count as first-time.
+    """
+    return _award_scores(program_year, "FirstTime_Distinguished", points)
